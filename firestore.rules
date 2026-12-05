@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCurrency(code) {
+      return code is string && code.size() >= 3 && code.size() <= 6 && code.matches('^[A-Z]{3,6}$');
+    }
+
+    function isValidTravelMode(mode) {
+      return mode in ['solo', 'couple', 'family', 'group'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'preferredCurrency', 'defaultTravelMode', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'homeAirport', 'preferredCurrency', 'defaultTravelMode', 'theme', 'interests', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('homeAirport' in data) || (data.homeAirport is string && data.homeAirport.size() <= 16))
+        && isValidCurrency(data.preferredCurrency)
+        && isValidTravelMode(data.defaultTravelMode)
+        && data.theme in ['light', 'dark']
+        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 12 && (data.interests.size() == 0 || data.interests[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripPlan(data, tripId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'destination', 'destinations', 'origin', 'startDate', 'endDate', 'durationDays', 'budgetAmount', 'currency', 'travelMode', 'status', 'planData', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'destination', 'destinations', 'origin', 'startDate', 'endDate', 'durationDays', 'budgetAmount', 'currency', 'travelMode', 'status', 'prompt', 'notes', 'planData', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == tripId
+        && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 120
+        && data.destinations is list && data.destinations.size() >= 1 && data.destinations.size() <= 10 && data.destinations[0] is string
+        && data.origin is string && data.origin.size() <= 120
+        && data.startDate is string && data.startDate.size() <= 30
+        && data.endDate is string && data.endDate.size() <= 30
+        && data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 60
+        && data.budgetAmount is number && data.budgetAmount >= 0 && data.budgetAmount <= 10000000
+        && isValidCurrency(data.currency)
+        && isValidTravelMode(data.travelMode)
+        && data.status in ['draft', 'planned', 'archived']
+        && (!('prompt' in data) || (data.prompt is string && data.prompt.size() <= 2000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
+        && data.planData is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedDestination(data, destId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'country', 'summary', 'highlights', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'country', 'summary', 'highlights', 'bestSeason', 'imageUrl', 'sourceUrl', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == destId
+        && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000
+        && data.highlights is list && data.highlights.size() <= 10 && (data.highlights.size() == 0 || data.highlights[0] is string)
+        && (!('bestSeason' in data) || (data.bestSeason is string && data.bestSeason.size() <= 120))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 500))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTravelReport(data, reportId) {
+      return data.keys().hasAll(['id', 'userId', 'tripId', 'title', 'destination', 'durationDays', 'estimatedTotal', 'currency', 'summary', 'reportSnapshot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'tripId', 'title', 'destination', 'durationDays', 'estimatedTotal', 'currency', 'summary', 'reportSnapshot', 'createdAt'])
+        && isValidId(data.id) && data.id == reportId
+        && isValidId(data.userId) && data.userId == request.auth.uid
+        && isValidId(data.tripId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 120
+        && data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 60
+        && data.estimatedTotal is number && data.estimatedTotal >= 0 && data.estimatedTotal <= 10000000
+        && isValidCurrency(data.currency)
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 3000
+        && data.reportSnapshot is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAssistantMessage(data, tripId, msgId) {
+      return data.keys().hasAll(['id', 'tripId', 'userId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['id', 'tripId', 'userId', 'role', 'content', 'hasProposedUpdate', 'createdAt'])
+        && isValidId(data.id) && data.id == msgId
+        && isValidId(data.tripId) && data.tripId == tripId
+        && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && (!('hasProposedUpdate' in data) || data.hasProposedUpdate is bool)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII Isolated, Owner Only, No List)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'homeAirport', 'preferredCurrency', 'defaultTravelMode', 'theme', 'interests', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Trips Collection
+    match /trips/{tripId} {
+      allow get: if isSignedIn() && isValidId(tripId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(tripId)
+        && isValidTripPlan(incoming(), tripId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(tripId)
+        && existing().userId == request.auth.uid
+        && existing().status != 'archived'
+        && isValidTripPlan(incoming(), tripId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Modify trip metadata, itinerary, budget, or notes
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'destination', 'destinations', 'origin', 'startDate', 'endDate', 'durationDays', 'budgetAmount', 'currency', 'travelMode', 'status', 'notes', 'planData', 'updatedAt'])
+          ||
+          // Action: Archive trip (terminal state)
+          (incoming().status == 'archived' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(tripId) && existing().userId == request.auth.uid;
+
+      // 2a. Assistant Messages Subcollection (Master Gate on parent /trips/{tripId})
+      match /assistantMessages/{msgId} {
+        allow get: if isSignedIn()
+          && isValidId(tripId) && isValidId(msgId)
+          && get(/databases/$(database)/documents/trips/$(tripId)).data.userId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(tripId) && isValidId(msgId)
+          && isValidAssistantMessage(incoming(), tripId, msgId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/trips/$(tripId))
+          && get(/databases/$(database)/documents/trips/$(tripId)).data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isValidId(tripId) && isValidId(msgId)
+          && get(/databases/$(database)/documents/trips/$(tripId)).data.userId == request.auth.uid;
+      }
+    }
+
+    // 3. Saved Destinations Collection
+    match /savedDestinations/{destId} {
+      allow get: if isSignedIn() && isValidId(destId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(destId)
+        && isValidSavedDestination(incoming(), destId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(destId)
+        && existing().userId == request.auth.uid
+        && isValidSavedDestination(incoming(), destId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'country', 'summary', 'highlights', 'bestSeason', 'imageUrl', 'sourceUrl', 'notes', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(destId) && existing().userId == request.auth.uid;
+    }
+
+    // 4. Generated Travel Reports Collection
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isEmailVerified()
+        && isValidId(reportId)
+        && isValidTravelReport(incoming(), reportId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/trips/$(incoming().tripId))
+        && get(/databases/$(database)/documents/trips/$(incoming().tripId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+    }
+  }
+}

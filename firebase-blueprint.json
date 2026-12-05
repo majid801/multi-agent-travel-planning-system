@@ -1,0 +1,349 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and travel planning preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile avatar URL."
+        },
+        "homeAirport": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Preferred departure airport IATA code or city."
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "pattern": "^[A-Z]{3,6}$",
+          "description": "ISO currency code for budget estimates."
+        },
+        "defaultTravelMode": {
+          "type": "string",
+          "enum": ["solo", "couple", "family", "group"],
+          "description": "Default traveler group mode."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred UI color theme."
+        },
+        "interests": {
+          "type": "array",
+          "description": "Up to 12 travel interest keywords."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "preferredCurrency", "defaultTravelMode", "theme", "createdAt", "updatedAt"]
+    },
+    "TripPlan": {
+      "title": "TripPlan",
+      "description": "Complete multi-agent travel plan, itinerary, budget, weather, and source citations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique trip identifier matching document ID."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Human-readable trip title."
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Primary destination city or region."
+        },
+        "destinations": {
+          "type": "array",
+          "description": "Ordered list of destinations for multi-city trips (max 10)."
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Departure city or airport."
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Trip start date (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Trip end date (YYYY-MM-DD)."
+        },
+        "durationDays": {
+          "type": "number",
+          "description": "Number of trip days (1-60)."
+        },
+        "budgetAmount": {
+          "type": "number",
+          "description": "User target trip budget."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "pattern": "^[A-Z]{3,6}$",
+          "description": "ISO currency code."
+        },
+        "travelMode": {
+          "type": "string",
+          "enum": ["solo", "couple", "family", "group"],
+          "description": "Travel group configuration."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "planned", "archived"],
+          "description": "Trip lifecycle status ('archived' is terminal)."
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Original natural-language request."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "User trip notes."
+        },
+        "planData": {
+          "type": "object",
+          "description": "Structured outputs from the 10-agent orchestrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "userId", "title", "destination", "destinations", "origin", "startDate", "endDate", "durationDays", "budgetAmount", "currency", "travelMode", "status", "planData", "createdAt", "updatedAt"]
+    },
+    "SavedDestination": {
+      "title": "SavedDestination",
+      "description": "Bookmarked destination researched in Destination Explorer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "bestSeason": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "country", "summary", "highlights", "createdAt", "updatedAt"]
+    },
+    "TravelReport": {
+      "title": "TravelReport",
+      "description": "Generated travel report record linked to a user trip.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "durationDays": {
+          "type": "number"
+        },
+        "estimatedTotal": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "pattern": "^[A-Z]{3,6}$"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "reportSnapshot": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "tripId", "title", "destination", "durationDays", "estimatedTotal", "currency", "summary", "reportSnapshot", "createdAt"]
+    },
+    "AssistantMessage": {
+      "title": "AssistantMessage",
+      "description": "Contextual chat message for a saved trip's Travel Assistant Agent.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "hasProposedUpdate": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "tripId", "userId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and travel preferences, owner-accessible only."
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripPlan" },
+      "description": "User-owned multi-agent travel plans and itineraries."
+    },
+    "/savedDestinations/{destId}": {
+      "schema": { "$ref": "#/entities/SavedDestination" },
+      "description": "User-owned saved destination research bookmarks."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/TravelReport" },
+      "description": "Generated travel report archives tied to user trips."
+    },
+    "/trips/{tripId}/assistantMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/AssistantMessage" },
+      "description": "Contextual conversation history scoped to a parent trip."
+    }
+  }
+}
